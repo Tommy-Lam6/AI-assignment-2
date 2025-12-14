@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>動漫圖片分類系統</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: #1a1a2e;
+        color: #eee;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      header {
+        background: #16213e;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+      header h1 {
+        color: #e94560;
+        margin-bottom: 10px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+      .stat-card {
+        background: #0f3460;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+      }
+      .stat-card .number {
+        font-size: 2em;
+        color: #e94560;
+        font-weight: bold;
+      }
+      .stat-card .label {
+        font-size: 0.9em;
+        color: #aaa;
+      }
+
+      .controls {
+        background: #16213e;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .controls button {
+        background: #e94560;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1em;
+      }
+      .controls button:hover {
+        background: #ff6b6b;
+      }
+      .controls button:disabled {
+        background: #555;
+        cursor: not-allowed;
+      }
+      .controls button.secondary {
+        background: #0f3460;
+      }
+      .controls button.danger {
+        background: #c0392b;
+      }
+      .controls select {
+        background: #0f3460;
+        color: white;
+        border: 1px solid #444;
+        padding: 10px;
+        border-radius: 5px;
+        font-size: 1em;
+      }
+
+      .tag-stats {
+        background: #16213e;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+      .tag-stats h3 {
+        margin-bottom: 15px;
+        color: #e94560;
+      }
+      .tag-bar {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .tag-bar .tag-name {
+        width: 100px;
+        font-size: 0.9em;
+      }
+      .tag-bar .bar-container {
+        flex: 1;
+        background: #0f3460;
+        height: 20px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .tag-bar .bar {
+        background: linear-gradient(90deg, #e94560, #ff6b6b);
+        height: 100%;
+        transition: width 0.3s;
+      }
+      .tag-bar .count {
+        width: 60px;
+        text-align: right;
+        font-size: 0.9em;
+        color: #aaa;
+      }
+
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 15px;
+      }
+      .image-card {
+        background: #16213e;
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+      }
+      .image-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        cursor: pointer;
+      }
+      .image-card .info {
+        padding: 10px;
+        font-size: 0.85em;
+      }
+      .image-card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 5px;
+      }
+      .image-card .tag {
+        background: #e94560;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.8em;
+      }
+      .image-card .tag.empty {
+        background: #555;
+      }
+      .image-card.rejected {
+        opacity: 0.5;
+      }
+      .image-card.rejected::after {
+        content: "已拒絕";
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #c0392b;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 5px;
+        font-size: 0.8em;
+      }
+
+      .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .pagination button {
+        background: #0f3460;
+      }
+      .pagination button.active {
+        background: #e94560;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal.active {
+        display: flex;
+      }
+      .modal-content {
+        background: #16213e;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 600px;
+        width: 90%;
+      }
+      .modal-content h3 {
+        margin-bottom: 15px;
+        color: #e94560;
+      }
+      .modal-content img {
+        width: 100%;
+        max-height: 300px;
+        object-fit: contain;
+        margin-bottom: 15px;
+        border-radius: 5px;
+      }
+      .modal-content .tag-select {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      .modal-content .tag-option {
+        background: #0f3460;
+        padding: 8px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        border: 2px solid transparent;
+      }
+      .modal-content .tag-option.selected {
+        border-color: #e94560;
+        background: #e94560;
+      }
+      .modal-content .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+      }
+
+      .progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: #0f3460;
+        z-index: 999;
+      }
+      .progress .bar {
+        height: 100%;
+        background: #e94560;
+        transition: width 0.3s;
+      }
+
+      .message {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #27ae60;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 5px;
+        display: none;
+        max-width: 400px;
+        font-size: 0.95em;
+        line-height: 1.5;
+        z-index: 1001;
+      }
+      .message.error {
+        background: #c0392b;
+      }
+      .message.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress" id="progress">
+      <div class="bar" style="width: 0%"></div>
+    </div>
+
+    <div class="container">
+      <header>
+        <h1>🎨 動漫圖片分類系統</h1>
+        <p>自動分類圖片並分配標籤</p>
+      </header>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="number" id="totalCount">-</div>
+          <div class="label">總圖片</div>
+        </div>
+        <div class="stat-card">
+          <div class="number" id="classifiedCount">-</div>
+          <div class="label">已分類</div>
+        </div>
+        <div class="stat-card">
+          <div class="number" id="relevantCount">-</div>
+          <div class="label">動漫角色</div>
+        </div>
+        <div class="stat-card">
+          <div class="number" id="rejectedCount">-</div>
+          <div class="label">已拒絕</div>
+        </div>
+      </div>
+
+      <!-- 有效性類型統計 -->
+      <div
+        class="stats-grid"
+        id="validityStats"
+        style="margin-bottom: 20px"
+      ></div>
+
+      <div class="controls">
+        <button onclick="runClassify()" id="classifyBtn">
+          🤖 自動分類 (100張)
+        </button>
+        <button onclick="runClassifyAll()" id="classifyAllBtn">
+          🚀 分類所有圖片
+        </button>
+        <button onclick="runCleanup()" class="danger" id="cleanupBtn">
+          🗑️ 清理 Rejected 圖片
+        </button>
+        <button onclick="resetAll()" class="secondary">🔄 重置分類</button>
+
+        <select id="filterSelect" onchange="loadImages()">
+          <option value="all">全部圖片</option>
+          <option value="classified">已分類</option>
+          <option value="unclassified">未分類</option>
+          <option value="relevant">相關圖片</option>
+          <option value="rejected">已拒絕</option>
+        </select>
+
+        <select id="tagSelect" onchange="loadImages()">
+          <option value="">所有標籤</option>
+        </select>
+
+        <select id="keywordSelect" onchange="loadImages()">
+          <option value="">所有分類</option>
+        </select>
+
+        <select id="validitySelect" onchange="loadImages()">
+          <option value="">所有有效性</option>
+        </select>
+
+        <select id="rejectedSubtypeSelect" onchange="loadImages()">
+          <option value="">不合格子分類</option>
+          <option value="landscape">🏞️ 風景</option>
+          <option value="real_photo">📷 真人照片</option>
+          <option value="text_logo">📝 文字Logo</option>
+          <option value="blurry_damaged">💔 模糊損壞</option>
+          <option value="group_image">👥 群圖</option>
+          <option value="other">❓ 其他</option>
+        </select>
+      </div>
+
+      <div class="tag-stats" id="tagStats">
+        <h3>📊 標籤統計</h3>
+        <div id="tagBars"></div>
+      </div>
+
+      <div class="image-grid" id="imageGrid"></div>
+
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <div class="modal" id="modal">
+      <div class="modal-content">
+        <h3>編輯圖片標籤</h3>
+        <img id="modalImg" src="" />
+        <p id="modalInfo"></p>
+        <div class="tag-select" id="tagOptions"></div>
+        <div style="margin: 15px 0">
+          <label
+            ><input type="checkbox" id="isRelevant" checked /> 相關圖片</label
+          >
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="closeModal()">取消</button>
+          <button onclick="saveImage()">儲存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <script>
+      let currentPage = 1;
+      let currentImageId = null;
+      let selectedTags = [];
+      let validTags = [];
+      let validityTypes = {};
+      let rejectedSubtypes = {};
+      let tagCategories = {};
+
+      const validityLabels = {
+        anime_character: "✅ 動漫角色",
+        rejected: "❌ 不合格",
+        pending: "⏳ 待分類",
+      };
+
+      const rejectedSubtypeLabels = {
+        landscape: "🏞️ 風景",
+        real_photo: "📷 真人照片",
+        text_logo: "📝 純文字Logo",
+        text_with_image: "🔤 文字加圖片",
+        multiple_chars: "👫 多人合照",
+        blurry_damaged: "💔 模糊損壞",
+        low_quality: "📉 低質素",
+        group_image: "👥 群圖",
+        other: "❓ 其他",
+      };
+
+      // 載入統計
+      async function loadStats() {
+        const res = await fetch("/api/stats");
+        const data = await res.json();
+
+        document.getElementById("totalCount").textContent =
+          data.downloaded || 0;
+        document.getElementById("classifiedCount").textContent =
+          data.classified || 0;
+        document.getElementById("relevantCount").textContent =
+          data.relevant || 0;
+        document.getElementById("rejectedCount").textContent =
+          data.rejected || 0;
+
+        validTags = data.validTags || [];
+        validityTypes = data.validityTypes || {};
+        rejectedSubtypes = data.rejectedSubtypes || {};
+        tagCategories = data.tagCategories || {};
+
+        // 更新有效性類型統計
+        const validityStats = document.getElementById("validityStats");
+        validityStats.innerHTML = "";
+        for (const [type, count] of Object.entries(data.validityStats || {})) {
+          const label = validityLabels[type] || type;
+          validityStats.innerHTML += `
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByValidity('${type}')">
+              <div class="number" style="font-size: 1.5em;">${count}</div>
+              <div class="label">${label}</div>
+            </div>
+          `;
+        }
+
+        // 🆕 不合格圖片子分類統計
+        if (data.rejectedSubtypeStats) {
+          let hasRejected = false;
+          for (const [subtype, count] of Object.entries(
+            data.rejectedSubtypeStats
+          )) {
+            if (count > 0) {
+              hasRejected = true;
+              const label = rejectedSubtypeLabels[subtype] || subtype;
+              validityStats.innerHTML += `
+                <div class="stat-card" style="cursor: pointer; background: #4a1a1a;" onclick="filterByRejectedSubtype('${subtype}')">
+                  <div class="number" style="font-size: 1.2em; color: #ff6b6b;">${count}</div>
+                  <div class="label" style="font-size: 0.8em;">${label}</div>
+                </div>
+              `;
+            }
+          }
+        }
+
+        // 更新標籤選項
+        const tagSelect = document.getElementById("tagSelect");
+        tagSelect.innerHTML = '<option value="">所有標籤</option>';
+        validTags.forEach((tag) => {
+          tagSelect.innerHTML += `<option value="${tag}">${tag}</option>`;
+        });
+
+        // 更新關鍵字選項
+        const keywordSelect = document.getElementById("keywordSelect");
+        keywordSelect.innerHTML = '<option value="">所有分類</option>';
+        (data.keywordStats || []).forEach((kw) => {
+          keywordSelect.innerHTML += `<option value="${kw.keyword}">${kw.keyword} (${kw.count})</option>`;
+        });
+
+        // 更新有效性選項
+        const validitySelect = document.getElementById("validitySelect");
+        validitySelect.innerHTML = '<option value="">所有有效性</option>';
+        for (const type of Object.values(validityTypes)) {
+          validitySelect.innerHTML += `<option value="${type}">${
+            validityLabels[type] || type
+          }</option>`;
+        }
+
+        // 更新標籤統計圖（按分類分組）
+        const maxCount = Math.max(...Object.values(data.tagStats || {}), 1);
+        const tagBars = document.getElementById("tagBars");
+        tagBars.innerHTML = "";
+
+        // 按分類分組顯示標籤（v9 簡化版，冇 subcategories）
+        for (const [catKey, cat] of Object.entries(tagCategories)) {
+          let categoryHtml = `<div style="margin-bottom: 15px;"><h4 style="color: #e94560; margin-bottom: 8px;">${cat.name}</h4>`;
+
+          for (const tag of cat.tags || []) {
+            const count = data.tagStats[tag] || 0;
+            if (count > 0) {
+              const width = (count / maxCount) * 100;
+              categoryHtml += `
+                <div class="tag-bar" onclick="filterByTag('${tag}')" style="cursor: pointer;">
+                  <div class="tag-name">${tag}</div>
+                  <div class="bar-container"><div class="bar" style="width: ${width}%"></div></div>
+                  <div class="count">${count}</div>
+                </div>
+              `;
+            }
+          }
+          categoryHtml += "</div>";
+          tagBars.innerHTML += categoryHtml;
+        }
+      }
+
+      // 載入圖片
+      async function loadImages(page = 1) {
+        currentPage = page;
+        const filter = document.getElementById("filterSelect").value;
+        const tag = document.getElementById("tagSelect").value;
+        const keyword = document.getElementById("keywordSelect").value;
+        const validityType = document.getElementById("validitySelect").value;
+        const rejectedSubtype =
+          document.getElementById("rejectedSubtypeSelect")?.value || "";
+
+        const res = await fetch(
+          `/api/images?page=${page}&limit=50&filter=${filter}&tag=${encodeURIComponent(
+            tag
+          )}&keyword=${encodeURIComponent(
+            keyword
+          )}&validityType=${encodeURIComponent(
+            validityType
+          )}&rejectedSubtype=${encodeURIComponent(rejectedSubtype)}`
+        );
+        const data = await res.json();
+
+        const grid = document.getElementById("imageGrid");
+        grid.innerHTML = "";
+
+        data.images.forEach((img) => {
+          const tags = [
+            img.tag1,
+            img.tag2,
+            img.tag3,
+            img.tag4,
+            img.tag5,
+          ].filter(Boolean);
+          const imgPath = img.local_path
+            ? "/" + img.local_path.replace(/\\/g, "/")
+            : "";
+          const validityLabel = validityLabels[img.validity_type] || "";
+          const subtypeLabel = img.rejected_subtype
+            ? rejectedSubtypeLabels[img.rejected_subtype] ||
+              img.rejected_subtype
+            : "";
+          const confidencePercent = img.confidence
+            ? Math.round(img.confidence * 100)
+            : 0;
+
+          grid.innerHTML += `
+          <div class="image-card ${
+            img.is_relevant ? "" : "rejected"
+          }" onclick="editImage(${img.id}, '${imgPath}', '${
+            img.keyword
+          }', ${JSON.stringify(tags).replace(/"/g, "'")}, ${img.is_relevant})">
+            <img src="${imgPath}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>❌</text></svg>'">
+            <div class="info">
+              <div>${img.keyword}</div>
+              ${
+                validityLabel
+                  ? `<div style="font-size: 0.75em; color: #888;">${validityLabel} ${
+                      subtypeLabel ? "- " + subtypeLabel : ""
+                    } (${confidencePercent}%)</div>`
+                  : ""
+              }
+              <div class="tags">
+                ${
+                  tags.length > 0
+                    ? tags.map((t) => `<span class="tag">${t}</span>`).join("")
+                    : '<span class="tag empty">未標籤</span>'
+                }
+              </div>
+            </div>
+          </div>
+        `;
+        });
+
+        // 分頁
+        const pagination = document.getElementById("pagination");
+        pagination.innerHTML = "";
+        for (let i = 1; i <= data.totalPages; i++) {
+          if (
+            i === 1 ||
+            i === data.totalPages ||
+            (i >= page - 2 && i <= page + 2)
+          ) {
+            pagination.innerHTML += `<button class="${
+              i === page ? "active" : ""
+            }" onclick="loadImages(${i})">${i}</button>`;
+          } else if (i === page - 3 || i === page + 3) {
+            pagination.innerHTML += `<span>...</span>`;
+          }
+        }
+      }
+
+      // 執行分類
+      async function runClassify() {
+        showProgress(true);
+        const res = await fetch("/api/classify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ batchSize: 100 }),
+        });
+        const data = await res.json();
+        showMessage(data.message);
+        showProgress(false);
+        loadStats();
+        loadImages(currentPage);
+      }
+
+      // 分類所有（使用 SSE 實時顯示進度）
+      async function runClassifyAll() {
+        if (!confirm("確定要分類所有未分類的圖片？這可能需要一些時間。"))
+          return;
+
+        document.getElementById("classifyAllBtn").disabled = true;
+        document.getElementById("classifyBtn").disabled = true;
+        showProgress(true);
+
+        // 使用 SSE 串流
+        const eventSource = new EventSource("/api/classify-stream");
+
+        eventSource.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          if (data.type === "start") {
+            showMessage(`開始分類 ${data.total} 張圖片...`, false, true);
+          } else if (data.type === "progress") {
+            // 更新進度條
+            document.querySelector(
+              ".progress .bar"
+            ).style.width = `${data.percent}%`;
+
+            // 更新統計數字
+            document.getElementById("classifiedCount").textContent =
+              data.processed;
+            document.getElementById("relevantCount").textContent =
+              data.relevant;
+            document.getElementById("rejectedCount").textContent =
+              data.rejected;
+
+            // 更新實時訊息（顯示當前標籤統計）
+            const topTags = Object.entries(data.tagCount || {})
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 5)
+              .map(([tag, count]) => `${tag}:${count}`)
+              .join(" | ");
+
+            showMessage(
+              `分類中... ${data.percent}% (${data.processed}/${data.total}) ✅${data.relevant} ❌${data.rejected}\n${topTags}`,
+              false,
+              true
+            );
+          } else if (data.type === "complete") {
+            eventSource.close();
+            showProgress(false);
+            showMessage(
+              `✅ 完成！已分類 ${data.processed} 張圖片（相關: ${data.relevant}, 拒絕: ${data.rejected}）`
+            );
+            document.getElementById("classifyAllBtn").disabled = false;
+            document.getElementById("classifyBtn").disabled = false;
+            loadStats();
+            loadImages(currentPage);
+          } else if (data.type === "error") {
+            console.error("分類錯誤:", data.message);
+          }
+        };
+
+        eventSource.onerror = (err) => {
+          console.error("SSE 錯誤:", err);
+          eventSource.close();
+          showProgress(false);
+          showMessage("分類過程發生錯誤", true);
+          document.getElementById("classifyAllBtn").disabled = false;
+          document.getElementById("classifyBtn").disabled = false;
+        };
+      }
+
+      // 清理
+      async function runCleanup() {
+        if (!confirm("確定要將所有已拒絕的圖片移動到 rejected 資料夾？"))
+          return;
+
+        showProgress(true);
+        const res = await fetch("/api/cleanup", { method: "POST" });
+        const data = await res.json();
+        showMessage(data.message);
+        showProgress(false);
+        loadStats();
+        loadImages(currentPage);
+      }
+
+      // 重置
+      async function resetAll() {
+        if (!confirm("確定要重置所有分類？這將清除所有標籤。")) return;
+
+        const res = await fetch("/api/reset", { method: "POST" });
+        showMessage("已重置所有分類");
+        loadStats();
+        loadImages(currentPage);
+      }
+
+      // 編輯圖片
+      function editImage(id, imgPath, keyword, tags, isRelevant) {
+        currentImageId = id;
+        selectedTags = Array.isArray(tags) ? tags : [];
+
+        document.getElementById("modalImg").src = imgPath;
+        document.getElementById("modalInfo").textContent = `分類: ${keyword}`;
+        document.getElementById("isRelevant").checked = isRelevant;
+
+        const tagOptions = document.getElementById("tagOptions");
+        tagOptions.innerHTML = "";
+        validTags.forEach((tag) => {
+          const selected = selectedTags.includes(tag);
+          tagOptions.innerHTML += `<div class="tag-option ${
+            selected ? "selected" : ""
+          }" onclick="toggleTag(this, '${tag}')">${tag}</div>`;
+        });
+
+        document.getElementById("modal").classList.add("active");
+      }
+
+      function toggleTag(el, tag) {
+        if (selectedTags.includes(tag)) {
+          selectedTags = selectedTags.filter((t) => t !== tag);
+          el.classList.remove("selected");
+        } else if (selectedTags.length < 5) {
+          selectedTags.push(tag);
+          el.classList.add("selected");
+        }
+      }
+
+      function closeModal() {
+        document.getElementById("modal").classList.remove("active");
+      }
+
+      async function saveImage() {
+        const isRelevant = document.getElementById("isRelevant").checked;
+
+        await fetch(`/api/images/${currentImageId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tag1: selectedTags[0] || null,
+            tag2: selectedTags[1] || null,
+            tag3: selectedTags[2] || null,
+            tag4: selectedTags[3] || null,
+            tag5: selectedTags[4] || null,
+            is_relevant: isRelevant,
+          }),
+        });
+
+        closeModal();
+        showMessage("已儲存");
+        loadStats();
+        loadImages(currentPage);
+      }
+
+      function showMessage(text, isError = false, persistent = false) {
+        const msg = document.getElementById("message");
+        msg.textContent = text;
+        msg.style.whiteSpace = "pre-line";
+        msg.className = `message active ${isError ? "error" : ""}`;
+        if (!persistent) {
+          setTimeout(() => msg.classList.remove("active"), 3000);
+        }
+      }
+
+      function showProgress(show) {
+        document.querySelector(".progress .bar").style.width = show
+          ? "30%"
+          : "0%";
+      }
+
+      function updateProgress(count) {
+        document.querySelector(".progress .bar").style.width = `${Math.min(
+          count / 30,
+          100
+        )}%`;
+      }
+
+      function filterByValidity(type) {
+        document.getElementById("validitySelect").value = type;
+        if (document.getElementById("rejectedSubtypeSelect")) {
+          document.getElementById("rejectedSubtypeSelect").value = "";
+        }
+        loadImages();
+      }
+
+      function filterByRejectedSubtype(subtype) {
+        document.getElementById("validitySelect").value = "rejected";
+        // 動態建立或更新 rejectedSubtypeSelect
+        let select = document.getElementById("rejectedSubtypeSelect");
+        if (select) {
+          select.value = subtype;
+        }
+        loadImages();
+      }
+
+      function filterByTag(tag) {
+        document.getElementById("tagSelect").value = tag;
+        loadImages();
+      }
+
+      // 初始化
+      loadStats();
+      loadImages();
+    </script>
+  </body>
+</html>
